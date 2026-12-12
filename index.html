@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Head of Household HQ</title>
+<meta name="claude:search" content="A phone-sized household planner preview. It shows a morning brief of what to book, order or do, items grouped by category with next due dates, and a chore rotation. Sample dates; entries stay on this device.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f6;--card:#fff;--ink:#1d2147;--soft:#5b607f;--line:#d9dcea;--main:#3d35a8;--onmain:#fff;--now:#ffc043;--nowink:#3a2600;--late:#b3261e;--ok:#1d7a55}
+@media (prefers-color-scheme:dark){:root{--bg:#12132a;--card:#1c1e3c;--ink:#eef0ff;--soft:#a9adcd;--line:#323559;--main:#a9a2ff;--onmain:#14123a;--late:#ff9b92;--ok:#6fd6a8}}
+:root[data-theme="light"]{--bg:#eef0f6;--card:#fff;--ink:#1d2147;--soft:#5b607f;--line:#d9dcea;--main:#3d35a8;--onmain:#fff;--late:#b3261e;--ok:#1d7a55}
+:root[data-theme="dark"]{--bg:#12132a;--card:#1c1e3c;--ink:#eef0ff;--soft:#a9adcd;--line:#323559;--main:#a9a2ff;--onmain:#14123a;--late:#ff9b92;--ok:#6fd6a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Figtree,system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;margin:0;line-height:1.15}
+h1{font-size:30px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:19px;font-weight:800;margin:26px 0 10px}
+h3{font-size:17px;font-weight:600}
+p{margin:4px 0 0}.soft{color:var(--soft);font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-weight:700;min-height:42px}
+button.pri{background:var(--main);border-color:var(--main);color:var(--onmain)}
+button.danger{color:var(--late)}
+:focus-visible{outline:3px solid var(--now);outline-offset:2px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+.card.now{border-left:6px solid var(--now)}
+.card.late{border-left:6px solid var(--late)}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.open{all:unset;cursor:pointer;display:block;flex:1}
+.open:focus-visible{outline:3px solid var(--now)}
+.when{font-weight:700;font-size:14px;margin-top:6px}
+.late .when{color:var(--late)}
+/* the lead line: act-by date to due date, with today's position */
+.lead{position:relative;height:6px;border-radius:3px;background:var(--line);margin:12px 6px 4px}
+.lead i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--now)}
+.lead b{position:absolute;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink);border:3px solid var(--card)}
+.ends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.turn{background:var(--main);color:var(--onmain);border-radius:16px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.turn h3{font-size:22px;font-weight:800}
+.turn button{background:var(--onmain);color:var(--main);border-color:var(--onmain)}
+.turn button:disabled{opacity:.65;cursor:default}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:130px;border:0;background:none;color:var(--soft)}
+nav button[aria-current="page"]{background:var(--bg);color:var(--ink)}
+dialog{width:min(520px,100%);max-height:92vh;border:0;border-radius:18px;padding:18px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,10,30,.55)}
+label{display:block;font-weight:700;font-size:14px;margin-top:12px}
+input,select,textarea{display:block;width:100%;margin-top:4px;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-weight:400;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));max-width:488px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:none;justify-content:space-between;align-items:center;gap:10px}
+#toast button{background:var(--now);border:0;color:var(--nowink)}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);column-gap:3px;align-items:stretch}
+.cats button{position:relative;border:0;border-radius:0;min-height:38px;margin-top:-2px;padding:13px 5px 3px;background:var(--c);color:#24212b;clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 100%,0 100%)}
+.cats button span.label{display:block;background:#fbf8ee;border-radius:3px;padding:2px 0;font:400 11px/1.3 'Special Elite',ui-monospace,monospace;letter-spacing:-.02em}
+/* the open tab comes to the front, big; the rest sit smaller behind it */
+.cats button[aria-pressed="true"]{order:1;grid-column:1/-1;justify-self:center;width:72%;min-height:62px;margin-top:2px;padding:18px 14px 8px;z-index:1}
+.cats button[aria-pressed="true"] span.label{font-size:21px;padding:5px 0}
+.cats button[aria-pressed="true"]::before{content:'';position:absolute;top:5px;left:50%;width:34px;height:8px;margin-left:-17px;border:2px solid #4a4752;border-radius:7px}
+.cats button[aria-pressed="false"]{filter:saturate(.75)}
+.cats button[aria-pressed="false"] .badge{top:0;right:9px;font-size:10px;line-height:13px;min-width:13px;padding:0 3px}
+.cats button:focus-visible{outline-offset:-4px;outline-color:#24212b}
+.folder{border:4px solid var(--c);border-top-width:12px;border-radius:0 0 18px 18px;padding:14px 10px 6px;margin:0 -4px}
+.badge{position:absolute;right:7px;top:1px;font-family:Figtree,sans-serif;display:inline-block;min-width:20px;border-radius:10px;background:var(--now);color:var(--nowink);font-size:12px;padding:0 5px}
+.quick{display:flex;gap:8px;align-items:center}
+.quick input{flex:1;min-width:0;margin:0;background:var(--card)}
+button.link{border:0;background:none;color:var(--soft);font-weight:400;text-decoration:underline;padding:6px 0}
+.chip{display:inline-block;background:var(--c);color:#24212b;border-radius:3px;padding:1px 8px;margin-bottom:6px;font:400 12px/1.5 'Special Elite',ui-monospace,monospace}
+.name{margin:0 6px 8px 0;font-weight:500}
+.lanes{display:flex;gap:10px;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.lane{flex:0 0 92%;min-width:0;scroll-snap-align:start}
+.lane h2{margin-top:6px}
+.card.lane{margin:0}
+.swipe{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--soft);font-size:14px}
+.swipe button{min-width:42px}
+.cats button.locked,button.locked{--c:#c4c4ca;filter:grayscale(1);color:#55555e}
+.cats button.locked .label{background:#e6e6ea;color:#55555e}
+.premium{margin-top:12px}.premium p{margin:0 0 6px;font-weight:700;font-size:14px;color:var(--soft)}
+.premium div{display:flex;flex-wrap:wrap;gap:6px}
+.premium button{background:#dcdce1;border-color:#dcdce1;font-weight:500;font-size:14px;min-height:36px;padding:5px 10px}
+.sample{font-size:13px;color:var(--soft);margin-top:6px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<div id="toast" role="status"></div>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<script>
+'use strict';
+const CATS=['Chores','Upkeep','Appointments','School','Pets','Cars','Services','Supplies','Deadlines'];
+const TINT={Chores:'#a9c7a0',Upkeep:'#d9b98a',Appointments:'#8fc3c6',School:'#eac66b',Pets:'#e0a58f',Cars:'#a9b8da',Services:'#c8aed4',Supplies:'#c3c48a',Deadlines:'#e59aa8'};
+const NAMES={School:'School calendar'};
+const nameOf=c=>(data.labels||{})[c]||NAMES[c]||c;
+const label=c=>esc(nameOf(c));
+const tabOrder=()=>[...(data.tabOrder||[]),...CATS.filter(c=>!(data.tabOrder||[]).includes(c))];
+const PEOPLE=['Me','Adult child 1','Adult child 2','Twin 1','Twin 2','Household','Dog','Car'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+function addMonths(s,n){const d=parse(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)}
+const nextFrom=(s,it)=>it.unit==='days'?addDays(s,it.every):it.unit==='weeks'?addDays(s,it.every*7):addMonths(s,it.every);
+const between=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const nice=s=>!s?'':parse(s).toLocaleDateString('en-US',{month:'short',day:'numeric',...(s.slice(0,4)!==today().slice(0,4)&&{year:'numeric'})});
+const uid=()=>Math.random().toString(36).slice(2,10);
+
+const recycling=()=>({id:uid(),name:'Recycling',mode:'turns',people:['Twin 2','Adult child 1','Twin 1'],turn:0,days:[],doneOn:''});
+const extras=()=>[['Laundry day','days',[],['Me','Twin 1','Twin 2','Adult child 1','','Me','Me']],['Trash','turns',['Adult child 1','Twin 1'],[]],['Vacuuming','turns',['Twin 1','Twin 2'],[]],['Bathrooms','turns',['Twin 2','Twin 1','Me'],[]]]
+  .map(([name,mode,people,days])=>({id:uid(),name,mode,people,days,turn:0,doneOn:'',prem:true}));
+/* Free has dishes and recycling. Premium adds more and lets you make your own. */
+const GROUPS={'House & grounds':['Heating & cooling','Septic & well','Outdoor & seasonal'],'Health appointments':['Me','Kids'],'Insurance':['Open enrollment'],'Pets':['Dog'],'Vehicles':['Car'],'Chores & helpers':['Cleaning crew'],'School':['School calendar'],'Supplies & pantry':['Household restock']};
+function groupFor(i){
+  if(i.cat==='House & grounds')return /HVAC|furnace|filter/i.test(i.name)?'Heating & cooling':/septic|well /i.test(i.name)?'Septic & well':'Outdoor & seasonal';
+  if(i.cat==='Health appointments')return i.who==='Me'?'Me':'Kids';
+  return GROUPS[i.cat][0];
+}
+function upgrade(d){
+  if(!d.v||d.v<3){
+    d.chores.forEach(c=>c.prem=!['Dishes','Recycling'].includes(c.name));
+    for(const x of extras())if(!d.chores.some(c=>c.name===x.name))d.chores.push(x);
+    d.plan='free';d.v=3}
+  if(d.v<4){
+    d.groups=JSON.parse(JSON.stringify(GROUPS));
+    d.items.forEach(i=>i.group=groupFor(i));d.v=4}
+  if(d.v<5){
+    const tabFor={'House & grounds':'Upkeep','Health appointments':'Appointments','School':'School','Pets':'Pets','Vehicles':'Cars','Chores & helpers':'Helpers','Supplies & pantry':'Supplies','Insurance':'Deadlines'};
+    const renamed={'Septic & well':'Water & septic','Outdoor & seasonal':'Yard & pool','Open enrollment':'Insurance','Household restock':'Bulk restock'};
+    const name=g=>renamed[g]||g,groups={},extra={Supplies:['Pantry'],Deadlines:['Renewals']};
+    for(const[old,now]of Object.entries(tabFor))groups[now]=[...new Set([...(d.groups[old]||[]).map(name),...(extra[now]||[])])];
+    d.items.forEach(i=>{i.cat=tabFor[i.cat]||i.cat;i.group=name(i.group)});
+    d.groups=groups;d.v=5}
+  if(d.v<6){
+    d.chores.forEach(c=>{c.every=c.every||1;c.unit=c.unit||(c.name==='Dishes'?'days':'weeks');c.next=c.next||today()});d.v=6}
+  if(d.v<7){
+    d.people=['Me','Adult child 1','Adult child 2','Twin 1','Twin 2'];
+    d.chores.forEach(c=>{if(c.mode==='turns'&&c.unit==='days'&&Number(c.every)===1)c.unit='check'});d.v=7}
+  if(d.v<8){
+    const to=c=>c==='Helpers'?'Services':c;
+    d.groups.Services=[...new Set([...(d.groups.Helpers||d.groups.Services||[]),'Contractors'])];delete d.groups.Helpers;
+    d.items.forEach(i=>i.cat=to(i.cat));if(d.tabOrder)d.tabOrder=d.tabOrder.map(to);d.v=8}
+  if(d.v<9){d.groups.Services=[...new Set([...d.groups.Services,'Lawn care','Tutors'])];d.v=9}
+  if(d.v<10){
+    d.groups.School=(d.groups.School||[]).map(g=>g==='School calendar'?'Key dates':g);
+    d.items.forEach(i=>{if(i.cat==='School'&&i.group==='School calendar')i.group='Key dates'});d.v=10}
+  return d;
+}
+const premium=()=>data.plan==='premium';
+const FREE_CATS=['Chores','Pets','Appointments','School'];
+const unlocked=c=>premium()||FREE_CATS.includes(c);
+const shownChores=()=>data.chores.filter(c=>premium()||!c.prem);
+const FREQ=[['0|months','Does not repeat'],['1|days','Daily'],['1|weeks','Weekly'],['2|weeks','Every 2 weeks'],['1|months','Monthly'],['3|months','Every 3 months'],['6|months','Every 6 months'],['12|months','Yearly']];
+function freqText(x){if(x.unit==='check')return 'Moves on when checked off';const n=Number(x.every);if(!n)return '';const f=FREQ.find(f=>f[0]===n+'|'+x.unit);return f?f[1]:`Every ${n} ${x.unit}`}
+function freqFields(x,once){
+  const list=once?FREQ:[['check','No date: moves on when checked off'],...FREQ.slice(1)],key=x.unit==='check'?'check':(Number(x.every)||0)+'|'+(Number(x.every)?x.unit:'months'),known=list.some(f=>f[0]===key);
+  return `<label>How often<select name="freq" id="freq">${list.map(([v,l])=>`<option value="${v}" ${v===key?'selected':''}>${l}</option>`).join('')}<option value="custom" ${known?'':'selected'}>Custom</option></select></label>
+  <div class="two" id="custom" ${known?'hidden':''}><label>Every<input type="number" name="cn" min="1" value="${Number(x.every)||2}"></label><label>Unit<select name="cu">${opts(['days','weeks','months'],x.unit)}</select></label></div>`;
+}
+function readFreq(fd){const f=fd.get('freq');if(f==='check')return {every:1,unit:'check'};if(f==='custom')return {every:Math.max(1,Number(fd.get('cn'))||1),unit:fd.get('cu')};const[n,unit]=f.split('|');return {every:Number(n),unit}}
+const wireFreq=()=>{const sync=()=>{const v=$('#freq').value;$('#custom').hidden=v!=='custom';const n=$('#nextWrap');if(n)n.hidden=v==='check'};$('#freq').onchange=sync;sync()};
+const inOrder=(a,b)=>(a.order??1e9)-(b.order??1e9)||byDue(a,b);
+function move(list,id,step){const i=list.findIndex(x=>x.id===id),j=i+step;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]]}
+const arrows=(kind,id,label)=>`<button data-${kind}="${esc(id)}" data-step="-1" aria-label="Move ${esc(label)} up">↑</button><button data-${kind}="${esc(id)}" data-step="1" aria-label="Move ${esc(label)} down">↓</button>`;
+function sample(){
+  const t=today();
+  const I=(name,cat,who,every,unit,due,lead,act,extra={})=>({id:uid(),name,cat,who,every,unit,due,lead,act,provider:'',cost:'',notes:'',assigned:'Me',last:'',booked:'',...extra});
+  const items=[
+    I("Dog's monthly medication",'Pets','Dog',1,'months',t,5,'Order',{notes:'Check the supply and reorder.'}),
+    I('Oil change','Vehicles','Car',6,'months',addDays(t,14),14,'Book'),
+    I('HVAC filter change','House & grounds','Household',3,'months',addDays(t,6),7,'Order',{notes:'Note the filter size here.'}),
+    I('Dental cleaning','Health appointments','Me',6,'months',addDays(t,26),30,'Book'),
+    I('Septic tank pumping','House & grounds','Household',30,'months',addDays(t,95),42,'Book'),
+    I('Mammogram','Health appointments','Me',12,'months',addDays(t,130),60,'Book'),
+    I('Winter-rated washer fluid','Vehicles','Car',12,'months',addDays(t,2),7,'Do'),
+    I('Bulk household restock','Supplies & pantry','Household',1,'months',addDays(t,19),3,'Order')
+  ];
+  if(t<='2026-12-15') for(const w of ['Adult child 1','Adult child 2'])
+    items.push(I('Health insurance open enrollment','Insurance',w,12,'months','2026-12-15',14,'Do',{assigned:w,notes:'Marketplace plans have later dates. Check which plan applies.'}));
+  const chores=[
+    {id:uid(),name:'Dishes',mode:'turns',people:['Twin 1','Twin 2','Adult child 1'],turn:0,days:[],doneOn:''},
+    recycling()
+  ];
+  return upgrade({items,chores,v:2});
+}
+
+/* All reading and saving goes through these two, so the shared database can replace them later. */
+const KEY='hohhq-v1';
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.items&&d.chores){
+    if(!d.v){/* chores are now just dishes and recycling */
+      d.items=d.items.filter(i=>i.name!=='Trash pickup');d.chores=d.chores.filter(c=>c.name!=='Laundry day');
+      if(!d.chores.some(c=>c.name==='Recycling'))d.chores.push(recycling());d.v=2}
+    return upgrade(d)}}catch(e){}return sample()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+let data=load(),tab='today',arranging=false,cat=CATS[0],undo=null,timer;
+
+const actBy=it=>it.due?addDays(it.due,-it.lead):'';
+function state(it){if(!it.due)return 'later';const t=today();return it.due<t?'late':(actBy(it)<=t&&!it.booked)?'now':'later'}
+const verb={Book:'Book',Order:'Order',Do:'Start'};
+function headline(it){
+  if(!it.due)return 'To do';
+  const t=today(),n=between(t,it.due),d=n===0?'due today':n===1?'due tomorrow':`due ${nice(it.due)}`;
+  if(it.due<t)return `Overdue since ${nice(it.due)}`;
+  if(it.booked)return `Booked for ${nice(it.booked)}`;
+  if(actBy(it)<=t)return `${verb[it.act]} now, ${d}`;
+  return `${verb[it.act]} by ${nice(actBy(it))}`;
+}
+function line(it){
+  const t=today(),start=addDays(actBy(it),-Math.max(it.lead,14)),span=between(start,it.due)||1;
+  const pct=s=>Math.max(0,Math.min(100,between(start,s)/span*100));
+  return `<div class="lead" aria-hidden="true"><i style="left:${pct(actBy(it))}%;width:${100-pct(actBy(it))}%"></i><b style="left:${pct(t)}%"></b></div>
+  <div class="ends"><span>${verb[it.act]} by ${nice(actBy(it))}</span><span>Due ${nice(it.due)}</span></div>`;
+}
+const chip=c=>`<span class="chip" style="--c:${TINT[c]}">${label(c)}</span>`;
+const swipe='<div class="swipe"><button data-swipe="-1" aria-label="Scroll left">‹</button><span>Swipe sideways</span><button data-swipe="1" aria-label="Scroll right">›</button></div>';
+function card(it,full,from){
+  const s=state(it);
+  return `<article class="card ${s==='later'?'':s}">
+  <button class="open" data-edit="${it.id}">${from?chip(it.cat):''}<h3>${esc(it.name)}</h3>
+  <p class="soft">${esc(it.who)}${it.assigned&&it.assigned!==it.who?`, assigned to ${esc(it.assigned)}`:''}${freqText(it)?`. ${freqText(it)}`:''}</p>
+  <p class="when">${headline(it)}</p></button>
+  ${full?line(it):''}
+  <div class="row"><button class="pri" data-done="${it.id}">Mark done</button>${it.act==='Book'&&it.due&&!it.booked?`<button data-edit="${it.id}">Add booked date</button>`:''}${it.due?'':`<button data-edit="${it.id}">Set date</button>`}</div></article>`;
+}
+function whose(c){return c.mode==='turns'?c.people[c.turn%c.people.length]:c.days[new Date().getDay()]}
+function turnCard(c){
+  const w=whose(c),done=c.doneOn===today(),turns=c.mode==='turns';
+  if(!w)return '';
+  if(turns&&c.unit==='check')return `<div class="turn"><div><div>${esc(c.name)}</div><h3>${esc(w)}</h3><div>${c.doneOn===today()?`${esc(c.lastBy)} did it today`:c.lastBy?`Last done by ${esc(c.lastBy)}`:'Their turn until checked off'}</div></div>
+  <button data-chore="${c.id}">Did it</button></div>`;
+  const shown=done&&turns?c.people[(c.turn+c.people.length-1)%c.people.length]:w;
+  const when=!turns?'':done?`Next: ${esc(w)}, ${nice(c.next)}`:c.next<=today()?'Due today':`Due ${nice(c.next)}`;
+  return `<div class="turn"><div><div>${esc(c.name)}</div><h3>${esc(shown)}</h3><div>${when}</div></div>
+  <button data-chore="${c.id}" ${done?'disabled':''}>${done?'Done':'Mark done'}</button></div>`;
+}
+const byDue=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999');
+
+const views={
+  today(){
+    const items=data.items.filter(i=>unlocked(i.cat)).sort(byDue),t=today();
+    const due=items.filter(i=>i.due&&i.due<=t),act=items.filter(i=>i.due>t&&state(i)==='now');
+    const soon=items.filter(i=>i.due>t&&state(i)==='later'&&between(t,i.booked||actBy(i))<=30);
+    const chores=shownChores().filter(c=>c.unit!=='check'&&(c.doneOn===t||(c.mode==='turns'?c.next<=t:whose(c))));
+    const rota=shownChores().filter(c=>c.unit==='check'&&c.mode==='turns'&&c.people.length);
+    const n=due.length+chores.filter(c=>c.doneOn!==t).length;
+    return `<h1>${parse(t).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</h1>
+    <p>${n?`${n} thing${n>1?'s are':' is'} due.`:'Nothing is due today.'}</p>
+    <p class="sample">Preview with sample dates. What you change stays on this device.</p>
+    ${premium()?'':`<div class="premium"><p>Unlock with premium</p><div>${CATS.filter(c=>!unlocked(c)).map(c=>`<button class="locked" data-go="${c}">🔒 ${label(c)}</button>`).join('')}</div></div>`}
+    ${rota.length?`<h2>Whose turn is it?</h2>${rota.map(turnCard).join('')}`:''}
+    <h2>Due today</h2>${due.map(i=>card(i,false,true)).join('')}${chores.map(turnCard).join('')}${due.length||chores.length?'':'<p class="soft">You are caught up.</p>'}
+    ${act.length?`<h2>Get ahead: book or order now</h2>${act.map(i=>card(i,true,true)).join('')}`:''}
+    <h2>Coming up</h2>${soon.map(i=>card(i,false,true)).join('')||'<p class="soft">Nothing in the next 30 days.</p>'}`;
+  },
+  all(){
+    const inCat=data.items.filter(i=>i.cat===cat);
+    const tabs=tabOrder().map(c=>{const n=data.items.filter(i=>i.cat===c&&state(i)!=='later').length;
+      return `<button data-cat="${c}" class="${unlocked(c)?'':'locked'}" style="--c:${TINT[c]}" aria-pressed="${c===cat}"><span class="label">${label(c)}</span>${!unlocked(c)?'<span class="badge" aria-label="Premium">🔒</span>':n?`<span class="badge">${n}</span>`:''}</button>`}).join('');
+    const head=`<div class="cats">${tabs}</div>`;
+    const folder=inner=>head+`<section class="folder" style="--c:${TINT[cat]}"><h1>${label(cat)}</h1>${premium()?'<button class="link" data-rename>Rename tab and contents</button>':''}
+    ${arranging?`<div class="row"><button data-mt="-1">← Move tab</button><button data-mt="1">Move tab →</button></div>`:''}${inner}</section>`;
+    if(cat==='Chores')return folder(views.chores());
+    if(!unlocked(cat))return folder(`<div class="card"><h3>${label(cat)} is part of premium</h3><p class="soft">Free includes ${FREE_CATS.map(label).join(', ')}. Premium unlocks all nine and lets you rename the tabs and what is in them.</p><div class="row"><button class="pri" data-plan="premium">Preview premium</button></div></div>`);
+    return folder(`
+    <div class="row"><button data-add>Add a dated item</button><button data-arrange aria-pressed="${arranging}">${arranging?'Done arranging':'Arrange'}</button></div>`+
+    swipe+'<div class="lanes">'+data.groups[cat].map(g=>{const l=inCat.filter(i=>i.group===g).sort(inOrder);
+      return `<div class="lane"><h2>${esc(g)}</h2>${arranging?`<div class="row"><button data-mg="${esc(g)}" data-step="-1" aria-label="Move ${esc(g)} left">←</button><button data-mg="${esc(g)}" data-step="1" aria-label="Move ${esc(g)} right">→</button><span class="soft">Move group</span></div>`:''}${l.map(i=>(arranging?`<div class="row">${arrows('mi',i.id,i.name)}</div>`:'')+card(i,false)).join('')}
+      <form class="quick" data-group="${esc(g)}"><input name="t" required aria-label="New to-do in ${esc(g)}" placeholder="Add a to-do"><button>Add</button></form>
+      ${l.length?'':`<button class="link" data-delgroup="${esc(g)}">Remove this group</button>`}</div>`}).join('')+
+    `<div class="lane"><h2>New group</h2><form class="quick" id="groupForm"><input name="g" required aria-label="New group name" placeholder="Group name"><button>Add</button></form></div></div>`);
+  },
+  chores(){
+    const pro=premium(),list=shownChores();
+    const sw=[['free','Free'],['premium','Premium']].map(([k,l])=>`<button data-plan="${k}" class="${data.plan===k?'pri':''}" aria-pressed="${data.plan===k}">${l}</button>`).join('');
+    return `<p class="sample">Preview switch, to compare the two versions.</p><div class="row">${sw}</div>
+    <h2>Family names</h2><div class="card">${data.people.map(n=>`<button class="name" data-delname="${esc(n)}" aria-label="Remove ${esc(n)}">${esc(n)} ×</button>`).join('')}
+    <form class="quick" id="nameForm"><input name="n" required maxlength="24" aria-label="Family name" placeholder="Add a name"><button>Add</button></form></div>
+    <h2>Rotations</h2>`+
+    (list.length>1?`<div class="row"><button data-arrange aria-pressed="${arranging}">${arranging?'Done arranging':'Arrange'}</button></div>`:'')+
+    swipe+'<div class="lanes">'+(list.map(c=>`<article class="card lane"><button class="open" data-editchore="${c.id}"><h3>${esc(c.name)}</h3>
+    <p class="soft">${c.mode==='turns'?`Takes turns: ${c.people.map(esc).join(', ')||'no one yet'}`:c.days.map((p,i)=>p?`${DAYS[i].slice(0,3)} ${esc(p)}`:'').filter(Boolean).join(', ')}</p>
+    <p class="when">${c.mode==='turns'?c.unit==='check'?`${esc(whose(c)||'No one')} is up. ${freqText(c)}`:`${freqText(c)}, next ${nice(c.next)}`:'Weekly on these days'}</p></button>${arranging?`<div class="row">${arrows('mc',c.id,c.name)}</div>`:''}<div class="row"><button data-editchore="${c.id}">Set date and frequency</button></div></article>`).join('')||'<p class="soft">No chores yet.</p>')+(pro?'':'<div class="card lane"><h3>Premium adds more chores</h3><p class="soft">Laundry day, trash, vacuuming, bathrooms, and any chore you make up.</p></div>')+'</div>'+
+    (pro?'<div class="row"><button class="pri" data-newchore>Add your own chore</button></div>'
+      :'');
+  }
+};
+let shownCat='';
+function render(){
+  const old=$('.lanes'),keep=old&&shownCat===cat?old.scrollLeft:0;shownCat=cat;
+  $('#view').innerHTML=views[tab]();
+  const lanes=$('.lanes');if(lanes)lanes.scrollLeft=keep;
+  $('#nav').innerHTML=[['today','Today'],['all','Categories']].map(([k,l])=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':''}>${l}</button>`).join('');
+}
+function toast(msg){
+  const el=$('#toast');el.innerHTML=`<span>${esc(msg)}</span><button data-undo>Undo</button>`;el.style.display='flex';
+  clearTimeout(timer);timer=setTimeout(()=>el.style.display='none',6000);
+}
+const snapshot=()=>undo=JSON.stringify(data);
+
+const opts=(list,sel)=>list.map(v=>`<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
+function editItem(id){
+  const it=data.items.find(i=>i.id===id)||{name:'',cat,group:data.groups[cat][0],who:'Me',every:12,unit:'months',due:addDays(today(),30),lead:14,act:'Book',provider:'',cost:'',notes:'',assigned:'Me',last:'',booked:''};
+  $('#dlg').innerHTML=`<form id="itemForm" data-id="${id||''}"><h3>${id?'Edit item':'Add an item'}</h3>
+  <label>Name<input name="name" required value="${esc(it.name)}"></label>
+  <label>Category<select name="cat">${CATS.slice(1).filter(c=>unlocked(c)||c===it.cat).map(c=>`<option value="${c}" ${c===it.cat?'selected':''}>${label(c)}</option>`).join('')}</select></label>
+  <label>Group<select name="group" id="grp">${opts(data.groups[it.cat],it.group)}</select></label>
+  <div class="two"><label>For<select name="who">${opts([...new Set([...data.people,'Household','Dog','Car',it.who])],it.who)}</select></label><label>Assigned to<select name="assigned">${opts([...new Set([...data.people,it.assigned])],it.assigned)}</select></label></div>
+  <div class="two"><label>Date (optional)<input type="date" name="due" value="${it.due}"></label><label>What you do first<select name="act">${opts(['Book','Order','Do'],it.act)}</select></label></div>
+  <label>Days of notice you need<input type="number" name="lead" min="0" max="365" required value="${it.lead}"></label>
+  ${freqFields(it,true)}
+  <label>Booked for<input type="date" name="booked" value="${it.booked}"></label>
+  <label>Provider or vendor<input name="provider" value="${esc(it.provider)}"></label>
+  <label>Estimated cost ($)<input type="number" name="cost" min="0" step="any" value="${esc(it.cost)}"></label>
+  <label>Notes (no medical details)<textarea name="notes" rows="2">${esc(it.notes)}</textarea></label>
+  ${it.last?`<p class="soft">Last done ${nice(it.last)}</p>`:''}
+  <div class="row"><button class="pri">Save item</button><button type="button" data-close>Cancel</button>${id?`<button type="button" class="danger" data-del="${id}">Delete</button>`:''}</div></form>`;
+  wireFreq();
+  const sel=$('#itemForm [name=cat]');
+  sel.onchange=()=>{if(!data.groups[sel.value].length)data.groups[sel.value].push('General');$('#grp').innerHTML=opts(data.groups[sel.value])};
+  $('#dlg').showModal();
+}
+function renameLabels(){
+  const groups=cat==='Chores'?[]:data.groups[cat];
+  $('#dlg').innerHTML=`<form id="renameForm"><h3>Rename this tab</h3>
+  <label>Tab name<input name="tab" required maxlength="16" value="${label(cat)}"></label>
+  ${groups.map((g,i)=>`<label>Group ${i+1}<input name="g${i}" required maxlength="30" value="${esc(g)}"></label>`).join('')}
+  ${(cat==='Chores'?data.chores:data.items.filter(i=>i.cat===cat).sort(inOrder)).map((x,i)=>`<label>${cat==='Chores'?'Chore':'Task'} ${i+1}<input name="c_${x.id}" required maxlength="60" value="${esc(x.name)}"></label>`).join('')}
+  <p class="when" id="err" role="alert"></p>
+  <div class="row"><button class="pri">Save names</button><button type="button" data-close>Cancel</button></div></form>`;
+  $('#dlg').showModal();
+}
+function editChore(id){
+  const c=data.chores.find(x=>x.id===id)||{name:'',mode:'turns',people:[...data.people],days:[],every:1,unit:'check',next:today()};
+  const folk=data.people;
+  $('#dlg').innerHTML=`<form id="choreForm" data-id="${id||''}"><h3>${id?'Edit chore':'Add a chore'}</h3>
+  <label>Chore<input name="name" required value="${esc(c.name)}" ${premium()?'':'readonly'}></label>
+  <label>How it rotates<select name="mode" id="mode"><option value="turns" ${c.mode==='turns'?'selected':''}>Take turns, moves on when done</option><option value="days" ${c.mode==='days'?'selected':''}>Set person for each weekday</option></select></label>
+  <fieldset id="fTurns" style="border:0;padding:0;margin:12px 0 0"><legend><b>Who takes turns (in this order)</b></legend>${folk.map(p=>`<label style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" name="p" value="${p}" style="width:22px;height:22px;margin:0" ${c.people.includes(p)?'checked':''}>${p}</label>`).join('')}</fieldset>
+  <div id="fWhen">${freqFields(c,false)}<label id="nextWrap">Next date<input type="date" name="next" value="${c.next}"></label></div>
+  <div id="fDays">${DAYS.map((d,i)=>`<label>${d}<select name="d${i}"><option value="">Nobody</option>${opts(folk,c.days[i])}</select></label>`).join('')}</div>
+  <p class="when" id="err" role="alert"></p>
+  <div class="row"><button class="pri">Save chore</button><button type="button" data-close>Cancel</button>${id&&premium()?`<button type="button" class="danger" data-delchore="${id}">Delete</button>`:''}</div></form>`;
+  const sync=()=>{const t=$('#mode').value==='turns';$('#fTurns').hidden=!t;$('#fDays').hidden=t;$('#fWhen').hidden=!t};
+  wireFreq();
+  $('#mode').onchange=sync;sync();$('#dlg').showModal();
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tab){tab=d.tab;arranging=false;render();scrollTo(0,0)}
+  else if(d.plan){data.plan=d.plan;save();render()}
+  else if(d.go){cat=d.go;tab='all';render();scrollTo(0,0)}
+  else if(d.cat){cat=d.cat;render()}
+  else if(d.mt){const l=tabOrder(),i=l.indexOf(cat),j=i+Number(d.mt);if(j>=0&&j<l.length){[l[i],l[j]]=[l[j],l[i]];data.tabOrder=l;save();render()}}
+  else if(d.swipe){const l=$('.lanes');l.scrollBy({left:d.swipe*l.clientWidth*.92,behavior:'smooth'})}
+  else if('rename' in d)renameLabels();
+  else if(d.delname){
+    snapshot();const n=d.delname;data.people=data.people.filter(x=>x!==n);
+    data.chores.forEach(c=>{const up=c.people[c.turn%c.people.length||0],at=c.turn%(c.people.length||1),had=c.people.indexOf(n);
+      c.people=c.people.filter(x=>x!==n);c.turn=had>-1&&had<at?at-1:at;if(c.turn>=c.people.length)c.turn=0;c.days=c.days.map(x=>x===n?'':x)});
+    save();render();toast(`${n} removed.`);
+  }
+  else if('arrange' in d){arranging=!arranging;render()}
+  else if(d.mi){const it=data.items.find(i=>i.id===d.mi),l=data.items.filter(i=>i.cat===it.cat&&i.group===it.group).sort(inOrder);move(l,d.mi,+d.step);l.forEach((x,n)=>x.order=n);save();render()}
+  else if(d.mc){const l=shownChores();move(l,d.mc,+d.step);let n=0;data.chores=data.chores.map(c=>l.includes(c)?l[n++]:c);save();render()}
+  else if(d.mg){const l=data.groups[cat],i=l.indexOf(d.mg),j=i+Number(d.step);if(j>=0&&j<l.length){[l[i],l[j]]=[l[j],l[i]];save();render()}}
+  else if(d.delgroup){data.groups[cat]=data.groups[cat].filter(g=>g!==d.delgroup);save();render()}
+  else if('add' in d){if(!data.groups[cat].length)data.groups[cat].push('General');editItem()}
+  else if(d.edit)editItem(d.edit);
+  else if('newchore' in d)editChore();
+  else if(d.editchore)editChore(d.editchore);
+  else if('close' in d)$('#dlg').close();
+  else if(d.done){
+    snapshot();const it=data.items.find(i=>i.id===d.done);
+    if(Number(it.every)>0){it.last=today();it.booked='';it.due=nextFrom(today(),it);toast(`Done. Next due ${nice(it.due)}.`)}
+    else{data.items=data.items.filter(i=>i!==it);toast('Done and cleared.')}
+    save();render();
+  }else if(d.chore){
+    snapshot();const c=data.chores.find(x=>x.id===d.chore);c.doneOn=today();c.lastBy=whose(c);if(c.mode==='turns'){c.turn=(c.turn+1)%c.people.length;if(c.unit!=='check')c.next=nextFrom(today(),c)}
+    save();render();toast(`${c.name} marked done.`);
+  }else if('undo' in d){data=JSON.parse(undo);save();render();$('#toast').style.display='none'}
+  else if(d.del||d.delchore){
+    if(!d.sure){d.sure=1;b.textContent='Tap again to delete';return}
+    snapshot();
+    if(d.del)data.items=data.items.filter(i=>i.id!==d.del);else data.chores=data.chores.filter(c=>c.id!==d.delchore);
+    save();$('#dlg').close();render();toast('Deleted.');
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target,fd=new FormData(f),id=f.dataset.id;
+  if(f.id==='renameForm'){
+    const name=fd.get('tab').trim(),old=cat==='Chores'?[]:data.groups[cat],now=old.map((_,i)=>fd.get('g'+i).trim());
+    if(!name||now.some(g=>!g)){$('#err').textContent='Every label needs a name.';return}
+    const taken=CATS.some(c=>c!==cat&&nameOf(c).toLowerCase()===name.toLowerCase());
+    if(taken||new Set(now.map(g=>g.toLowerCase())).size<now.length){$('#err').textContent='Two labels have the same name. Change one.';return}
+    data.labels={...data.labels,[cat]:name};
+    for(const x of [...data.items,...data.chores]){const v=(fd.get('c_'+x.id)||'').trim();if(v)x.name=v}
+    if(cat!=='Chores'){data.items.forEach(i=>{if(i.cat===cat){const n=old.indexOf(i.group);if(n>-1)i.group=now[n]}});data.groups[cat]=now}
+    save();$('#dlg').close();render();return;
+  }
+  if(f.id==='nameForm'){
+    const n=fd.get('n').trim();
+    if(n&&!data.people.includes(n)){data.people.push(n);data.chores.forEach(c=>{if(c.mode==='turns')c.people.push(n)});save();render()}
+    return;
+  }
+  if(f.classList.contains('quick')){
+    if(f.id==='groupForm'){const g=fd.get('g').trim();if(g&&!data.groups[cat].includes(g))data.groups[cat].push(g)}
+    else{const name=fd.get('t').trim();if(name)data.items.push({id:uid(),name,cat,group:f.dataset.group,who:'Household',assigned:'Me',every:0,unit:'months',due:'',lead:0,act:'Do',provider:'',cost:'',notes:'',last:'',booked:''})}
+    save();render();return;
+  }
+  if(f.id==='itemForm'){
+    const v=Object.fromEntries(fd);Object.assign(v,readFreq(fd));delete v.freq;delete v.cn;delete v.cu;v.lead=Number(v.lead)||0;v.name=v.name.trim();
+    if(id)Object.assign(data.items.find(i=>i.id===id),v);else data.items.push({id:uid(),last:'',...v});
+    if(tab==='all')cat=v.cat;
+  }else{
+    const v={name:fd.get('name').trim(),mode:fd.get('mode'),people:fd.getAll('p'),days:DAYS.map((_,i)=>fd.get('d'+i)),...readFreq(fd),next:fd.get('next')||today()};
+    if(v.mode==='days'){v.every=1;v.unit='weeks'}
+    if(v.mode==='turns'&&!v.people.length){$('#err').textContent='Tick at least one person.';return}
+    if(v.mode==='days'&&!v.days.some(Boolean)){$('#err').textContent='Give at least one day to someone.';return}
+    if(id)Object.assign(data.chores.find(c=>c.id===id),v,{turn:0,doneOn:''});else data.chores.push({id:uid(),turn:0,doneOn:'',prem:true,...v});
+  }
+  save();$('#dlg').close();render();
+});
+render();
+</script>
+</body>
+</html>
