@@ -93,7 +93,7 @@ button.link{border:0;background:none;color:var(--soft);font-weight:400;text-deco
 'use strict';
 const CATS=['Chores','Upkeep','Appointments','School','Pets','Cars','Services','Supplies','Deadlines'];
 const TINT={Chores:'#a9c7a0',Upkeep:'#d9b98a',Appointments:'#8fc3c6',School:'#eac66b',Pets:'#e0a58f',Cars:'#a9b8da',Services:'#c8aed4',Supplies:'#c3c48a',Deadlines:'#e59aa8'};
-const NAMES={School:'School calendar',Upkeep:'Maintenance upkeep',Deadlines:'Insurance & renewals'};
+const NAMES={School:'School Calendar',Upkeep:'Maintenance Schedule',Deadlines:'Insurance & Renewals',Services:'My Pros',Supplies:'Food Pantry'};
 const nameOf=c=>(data.labels||{})[c]||NAMES[c]||c;
 const label=c=>esc(nameOf(c));
 const tabOrder=()=>[...(data.tabOrder||[]),...CATS.filter(c=>!(data.tabOrder||[]).includes(c))];
