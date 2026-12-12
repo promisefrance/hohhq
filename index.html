@@ -93,7 +93,7 @@ button.link{border:0;background:none;color:var(--soft);font-weight:400;text-deco
 'use strict';
 const CATS=['Chores','Upkeep','Appointments','School','Pets','Cars','Services','Supplies','Deadlines'];
 const TINT={Chores:'#a9c7a0',Upkeep:'#d9b98a',Appointments:'#8fc3c6',School:'#eac66b',Pets:'#e0a58f',Cars:'#a9b8da',Services:'#c8aed4',Supplies:'#c3c48a',Deadlines:'#e59aa8'};
-const NAMES={School:'School calendar'};
+const NAMES={School:'School calendar',Upkeep:'Maintenance upkeep',Deadlines:'Insurance & renewals'};
 const nameOf=c=>(data.labels||{})[c]||NAMES[c]||c;
 const label=c=>esc(nameOf(c));
 const tabOrder=()=>[...(data.tabOrder||[]),...CATS.filter(c=>!(data.tabOrder||[]).includes(c))];
@@ -327,7 +327,7 @@ function editItem(id){
 function renameLabels(){
   const groups=cat==='Chores'?[]:data.groups[cat];
   $('#dlg').innerHTML=`<form id="renameForm"><h3>Rename this tab</h3>
-  <label>Tab name<input name="tab" required maxlength="16" value="${label(cat)}"></label>
+  <label>Tab name<input name="tab" required maxlength="20" value="${label(cat)}"></label>
   ${groups.map((g,i)=>`<label>Group ${i+1}<input name="g${i}" required maxlength="30" value="${esc(g)}"></label>`).join('')}
   ${(cat==='Chores'?data.chores:data.items.filter(i=>i.cat===cat).sort(inOrder)).map((x,i)=>`<label>${cat==='Chores'?'Chore':'Task'} ${i+1}<input name="c_${x.id}" required maxlength="60" value="${esc(x.name)}"></label>`).join('')}
   <p class="when" id="err" role="alert"></p>
