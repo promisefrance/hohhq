@@ -602,14 +602,16 @@ function familyView(){
   const note=`<p class="when" role="alert">${esc(fmsg)}</p>`;
   if(!CLOUD)return '<h2>Family</h2><p>Family sharing is not switched on yet. What you enter stays on this device.</p>';
   if(!session)return `<h2>Sign in</h2><form id="authForm" class="card"><label>Email<input type="email" name="email" required autocomplete="email"></label>
-    <label>Password (8 or more characters)<input type="password" name="pw" required minlength="8" autocomplete="current-password"></label>${note}
+    <label>Password (8 or more characters)<input type="password" name="pw" required minlength="8" autocomplete="current-password"></label>
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" style="width:22px;height:22px;margin:0" onchange="this.form.pw.type=this.checked?'text':'password'"> Show password</label>${note}
     <div class="row"><button class="pri" name="go" value="in">Sign in</button><button name="go" value="up">Create account</button></div>
     <p class="soft">Accounts are for ages 13 and up. We store your email, family first names, tasks, and appointment types and dates.</p></form>`;
   const out=`<div class="row"><button data-signout>Sign out</button><button class="danger" data-delaccount>Delete my account</button></div>`;
   if(!me)return `<h2>Join your family</h2>${note}<form id="joinForm" class="card"><h3>I have a family code</h3><label>Family code<input name="code" required autocapitalize="characters" autocomplete="off"></label>
     <label>Your first name<input name="name" required maxlength="24"></label><div class="row"><button class="pri">Join</button></div></form>
     <form id="startForm" class="card"><h3>I run the household</h3><label>Your first name<input name="name" required maxlength="24"></label>
-    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="copy" style="width:22px;height:22px;margin:0"> Copy the list on this phone</label>
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="copy" style="width:22px;height:22px;margin:0"> <span>Add what is already saved on this phone to my family's shared list</span><button type="button" aria-label="What does this mean?" style="min-width:32px;height:32px;padding:0;border-radius:50%;flex:none" onclick="event.preventDefault();var n=document.getElementById('copyinfo');n.hidden=!n.hidden">i</button></label>
+    <div id="copyinfo" hidden role="note" class="card" style="margin:6px 0"><p class="soft">Leave this unticked to start your family with a fresh list. Tick it to share the chores, appointments and other items already on this phone with your family. You can only choose this when you start the family.</p><div class="row"><button type="button" onclick="document.getElementById('copyinfo').hidden=true">Got it</button></div></div>
     <div class="row"><button class="pri">Start my family</button></div></form>${out}`;
   return `<h2>Family</h2>${note}<p>Signed in as ${esc(me.name)}.</p>`+
     (me.role==='planner'?`<div class="card"><p>Family code</p><h3 id="fcode">${esc(code)}</h3><p class="soft">Give this only to family who should see their tasks.</p><div class="row"><button data-newcode>Make a new code</button></div></div>
