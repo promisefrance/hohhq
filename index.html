@@ -398,7 +398,7 @@ function schoolCard(it){
   if(freqText(it))bits.push(esc(freqText(it)));
   const detail=open?`<div>${bits.map(b=>`<p class="soft">${b}</p>`).join('')}${it.notes?`<p class="soft">${esc(it.notes)}</p>`:''}
   <div class="row"><button class="pri" data-done="${it.id}">Mark Done</button>${calBtn(it)}<button data-edit="${it.id}">Edit</button></div></div>`:'';
-  return `<article class="card compact ${(it.end||it.due)<t?'':''}"><button class="open" data-toggle="${it.id}" aria-expanded="${open}"><h3>${esc(it.name)}</h3><p class="when">${when}${k?` · ${esc(k)}`:''}</p><span class="tapcue">${open?'Tap to Shrink ▴':'Tap to Expand ▾'}</span></button>${detail}</article>`;
+  return `<article class="card compact mini"><button class="open" data-toggle="${it.id}" aria-expanded="${open}"><span class="chip">${when}${k?` · ${esc(k)}`:''}</span><h3>${esc(it.name)}</h3><p class="when">${when}${k?` · ${esc(k)}`:''}</p><span class="tapcue">${open?'Tap to Shrink ▴':'Tap to Expand ▾'}</span></button>${detail}</article>`;
 }
 function apptCard(it){
   const open=openAppt===it.id,t=today(),s=state(it);
@@ -559,7 +559,7 @@ const views={
     if(cat==='School'){
       const list=inCat.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
       const upcS=inCat.filter(i=>!(i.end||i.due)||(i.end||i.due)>=today()).length,fullS=!premium()&&upcS>=SCHOOL_FREE;
-      return folder(`${calCard()}${list.map(schoolCard).join('')||`<div class="examples"><h2>Examples to Get You Started</h2><ul>${EX.School.map(x=>`<li>${x}</li>`).join('')}</ul><p class="soft">These go away after you add your first card.</p></div>`}<div class="row">${fullS?`<button data-upsell="school">${LOCK} ${addWord(0)}</button>`:`<button data-add>${addWord(0)}</button>`}<button data-ideas>Ideas</button>${premium()?`<button data-import>Import a School Calendar</button><input type="file" id="icsFile" accept=".ics,text/calendar" hidden>`:`<button data-upsell="import">${LOCK} Import a School Calendar</button>`}</div>${premium()?'':`<p class="soft" style="margin:4px 0 0">${fullS?`Free Holds ${SCHOOL_FREE} Upcoming School Events. Premium Has No Limit.`:`${SCHOOL_FREE-upcS} of ${SCHOOL_FREE} Free Upcoming School Events Left.`}</p>`}`);
+      return folder(`${calCard()}${(()=>{let last='';return list.map(i=>{const mk=i.due?i.due.slice(0,7):'none',h=mk!==last?(last=mk,`<h2 style="text-align:center">${mk==='none'?'No Date':esc(new Date(mk+'-01T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'}))}</h2>`):'';return h+schoolCard(i)}).join('')})()||`<div class="examples"><h2>Examples to Get You Started</h2><ul>${EX.School.map(x=>`<li>${x}</li>`).join('')}</ul><p class="soft">These go away after you add your first card.</p></div>`}<div class="row">${fullS?`<button data-upsell="school">${LOCK} ${addWord(0)}</button>`:`<button data-add>${addWord(0)}</button>`}<button data-ideas>Ideas</button>${premium()?`<button data-import>Import a School Calendar</button><input type="file" id="icsFile" accept=".ics,text/calendar" hidden>`:`<button data-upsell="import">${LOCK} Import a School Calendar</button>`}</div>${premium()?'':`<p class="soft" style="margin:4px 0 0">${fullS?`Free Holds ${SCHOOL_FREE} Upcoming School Events. Premium Has No Limit.`:`${SCHOOL_FREE-upcS} of ${SCHOOL_FREE} Free Upcoming School Events Left.`}</p>`}`);
     }
     if(cat==='Supplies'){
       const lows=inCat.filter(low).sort((a,b)=>a.name.localeCompare(b.name)),rest=inCat.filter(i=>!low(i)).sort((a,b)=>a.name.localeCompare(b.name));
@@ -613,7 +613,7 @@ function icsParse(txt){
     if(l==='BEGIN:VEVENT'){ev={};return}
     if(l==='END:VEVENT'){if(ev&&ev.name&&ev.due)out.push(ev);ev=null;return}
     if(!ev)return;const k=l.split(':')[0],v=l.slice(l.indexOf(':')+1),key=k.split(';')[0];
-    if(key==='SUMMARY')ev.name=v.replace(/\\([,;nN\\])/g,(m,c)=>c==='n'||c==='N'?' ':c).trim().slice(0,60);
+    if(key==='SUMMARY')ev.name=v.replace(/\\([,;nN\\])/g,(m,c)=>c==='n'||c==='N'?' ':c).trim().slice(0,100);
     else if(key==='DTSTART'){ev.due=day(v)}
     else if(key==='DTEND'){ev.endRaw=day(v);ev.dateOnly=/VALUE=DATE/.test(k)||v.length===8}
   });
@@ -622,12 +622,21 @@ function icsParse(txt){
 }
 document.addEventListener('change',e=>{
   const f=e.target;if(!f||f.id!=='icsFile'||!f.files[0])return;
-  const r=new FileReader();r.onload=()=>{
-    const evs=icsParse(String(r.result)).slice(0,400);let n=0;
-    evs.forEach(x=>{if(data.items.some(i=>i.cat==='School'&&i.name===x.name&&i.due===x.due))return;
-      data.items.push({id:uid(),name:x.name,cat:'School',group:(data.groups.School||['Key dates'])[0],who:'Household',every:0,unit:'months',due:x.due,end:x.end||'',lead:0,act:'Do',skind:'Event',provider:'',cost:'',notes:'',assigned:myName(),last:'',booked:''});n++});
-    if(n){save();render()}toast(n?`${n} school date${n>1?'s':''} added.`:'No new dates found in that file.');
-  };r.readAsText(f.files[0]);f.value='';
+  const file=f.files[0],dlg=$('#dlg');
+  dlg.innerHTML=`<h3>Importing School Calendar</h3><p class="soft">Reading ${esc(file.name)}…</p><div class="row"><button type="button" data-close>Close</button></div>`;
+  if(!dlg.open)dlg.showModal();
+  const r=new FileReader();
+  r.onerror=()=>{dlg.innerHTML=`<h3>Import Did Not Work</h3><p class="soft">That file could not be read. Pick a calendar file that ends in .ics.</p><div class="row"><button type="button" data-close>Close</button></div>`};
+  r.onload=()=>{
+    const all=icsParse(String(r.result)).slice(0,400),added=[];
+    all.forEach(x=>{if(data.items.some(i=>i.cat==='School'&&i.due===x.due&&(i.name.startsWith(x.name)||x.name.startsWith(i.name))))return;
+      data.items.push({id:uid(),name:x.name,cat:'School',group:(data.groups.School||['Key dates'])[0],who:'Household',every:0,unit:'months',due:x.due,end:x.end||'',lead:0,act:'Do',skind:'Event',provider:'',cost:'',notes:'',assigned:myName(),last:'',booked:''});added.push(x)});
+    if(added.length)save();
+    const skipped=all.length-added.length;
+    dlg.innerHTML=added.length?`<h3>✓ Import Complete</h3><p><b>${added.length}</b> school date${added.length>1?'s were':' was'} added${skipped?`, and ${skipped} already on your list ${skipped>1?'were':'was'} skipped`:''}.</p><ul class="histlist" style="list-style:none;padding:0;margin:8px 0;max-height:40vh;overflow:auto">${added.slice(0,60).map(x=>`<li style="padding:4px 0;border-bottom:1px solid #e3d6b0;font-size:13px"><b>${esc(x.name)}</b><br>${esc(niceY(x.due))}${x.end?' to '+esc(niceY(x.end)):''}</li>`).join('')}${added.length>60?`<li class="soft">…and ${added.length-60} more</li>`:''}</ul><div class="row"><button class="pri" type="button" data-close>Done</button></div>`
+    :`<h3>${all.length?'Nothing New to Add':'No Dates Found'}</h3><p class="soft">${all.length?'Every date in that file is already on your list.':'That file has no calendar dates in it. Pick a calendar file that ends in .ics.'}</p><div class="row"><button type="button" data-close>Close</button></div>`;
+    render();
+  };r.readAsText(file);f.value='';
 });
 function toast(msg){
   const el=$('#toast');el.innerHTML=`<span>${esc(msg)}</span><button data-undo>Undo</button>`;el.style.display='flex';
