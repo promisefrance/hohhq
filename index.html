@@ -161,6 +161,29 @@ body.member .row [data-edit]{display:none}
 .cats .prevsw2 span{font:400 13px/1.3 'Marcellus SC',Georgia,serif!important;font-variant:normal!important;text-transform:none!important;color:#6a5a36!important;letter-spacing:.2px;text-align:left}
 </style>
 <style>main{max-width:520px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}@media (max-width:540px){main{margin-left:8px!important;margin-right:8px!important}}</style>
+<style>.card:has(>.open) .open .chip,.card .chip{display:block;background:none!important;color:#fff!important;padding:0;margin:0 0 2px;border-radius:0;font:400 14px/1.3 'Cinzel',Georgia,serif;letter-spacing:.3px}</style>
+<style>
+#view .card.mini,#view .card.compact.mini:has(>.open){border-radius:10px!important;background:#1d4a38!important;background-image:none!important;border:1px solid #b8923a!important;box-shadow:none!important;padding:8px 12px!important;margin:0 0 6px!important;min-height:0!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important}
+#view .card.mini::before,#view .card.mini::after{display:none!important;content:none!important}
+#view .card.mini>.open{display:grid!important;grid-template-columns:1fr auto;column-gap:8px;align-items:center;text-align:left!important;padding:0!important;width:100%}
+#view .card.mini .chip{grid-column:1;font:400 10.5px/1.2 Cinzel,Georgia,serif!important;margin:0!important;opacity:.85}
+#view .card.mini h3{grid-column:1;font-size:14px!important;margin:0!important;text-align:left!important;text-wrap:wrap}
+#view .card.mini .when{grid-column:1;font-size:11px!important;text-align:left!important;margin:0!important}
+#view .card.mini .tapcue{grid-column:2;grid-row:1/4;font-size:0!important;align-self:center}
+#view .card.mini .tapcue::after{content:'▾';font-size:15px;color:#e0bd78}
+#view .card.mini>*:not(.open){justify-content:flex-start!important;text-align:left!important;padding-top:6px}
+</style>
+<style>#view .card.mini .open[aria-expanded=false] .when{display:none!important}#view .card.mini .tapcue{grid-row:1/3!important}</style>
+<style>#view .card.mini,#view .card.compact.mini:has(>.open){background:#fcf6dc!important;border:1px solid #d6b765!important}
+#view .card.mini *,#view .card.mini .open,#view .card.mini .open *,#view .card.mini .soft,#view .card.mini .when,#view .card.mini .chip,.card:has(>.open) .open .chip{color:#24402f!important}
+#view .card.mini .chip{opacity:.8}
+#view .card.mini .tapcue::after{color:#8a6d2b!important}
+#view .card.mini button:not(.open){background:#e0bd78!important;color:#16291f!important}</style>
+<style>.caltip{margin:6px 0 10px;font:400 13px/1.3 'Marcellus SC',Georgia,serif!important;color:#6a5a36;text-align:center}</style>
+<style>#view .card.mini h3{font-size:12.5px!important}#view .card.mini .chip{font-size:9.5px!important}#view .card.mini .when{font-size:10px!important}#view .card.mini .soft{font-size:11px!important}</style>
+<style>#view .card.mini,#view .card.compact.mini:has(>.open){padding:4px 10px!important;margin:0 0 4px!important;border-radius:8px!important}#view .card.mini>.open{line-height:1.15!important}#view .card.mini .chip{line-height:1.1!important;margin:0!important}#view .card.mini h3{line-height:1.15!important;margin:0!important}</style>
+<style>#view .duebox>h2,#view .duebox>.soft{text-align:center!important}</style>
+<style>.exprow{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0 4px}.exprow .link{font-size:12px}</style>
 </head>
 <body>
 <main id="view"></main>
@@ -289,7 +312,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.items&
     d.chores.forEach(c=>{if(c.name==='Laundry day')c.name='Laundry Day'});
     return upgrade(d)}}catch(e){}return sample()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}if(me)queuePush()}
-let data=load(),openAppt=null,tab='all',arranging=false,cat=CATS[0],undo=null,timer;
+let homeView=true,data=load(),openAppt=null,tab='all',arranging=false,cat=CATS[0],undo=null,timer;
 
 const actBy=it=>it.due?addDays(it.due,-it.lead):'';
 const soon3=i=>{const t=today();return !!i.due&&((i.due>=t&&i.due<=addDays(t,3))||(!!i.end&&i.due<=t&&i.end>=t))};
@@ -349,14 +372,14 @@ function groupCard(it){
   if(it.provider)bits.push(`${it.cat==='Cars'?'Vendor or Shop':it.cat==='Pets'?'Vet or Provider':'Provider'}: ${esc(it.provider)}`);
   if(it.cost!==''&&it.cost!=null)bits.push(`Estimated Cost: $${esc(it.cost)}`);
   const detail=open?`<div>${bits.map(b=>`<p class="soft">${b}</p>`).join('')}${it.notes?`<p class="soft">${esc(it.notes)}</p>`:''}${it.booked?`<p class="soft">Booked For: ${niceY(it.booked)}</p>`:''}
-  <div class="row"><button class="pri" data-done="${it.id}">Mark Done</button>${it.act==='Book'&&it.due&&!it.booked?`<button data-edit="${it.id}">Add Booked Date</button>`:''}<button data-edit="${it.id}">Edit</button></div></div>`:'';
+  <div class="row"><button class="pri" data-done="${it.id}">Mark Done</button>${it.act==='Book'&&it.due&&!it.booked?`<button data-edit="${it.id}">Add Booked Date</button>`:''}${calBtn(it)}<button data-edit="${it.id}">Edit</button></div></div>`:'';
   return `<article class="card compact ${st==='later'?'':st}${it.cat==='Pets'?' pet pet-'+petOf(it):''}"><button class="open" data-toggle="${it.id}" aria-expanded="${open}"><h3>${esc(it.name)}</h3><p class="when">${headline(it)}</p><span class="tapcue">${open?'Tap to Shrink ▴':'Tap to Expand ▾'}</span></button>${detail}</article>`;
 }
 function pantryCard(it){
   const open=openAppt===it.id,st=stocked(it),isLow=low(it);
   const when=st?(isLow?'Running Low':'In Stock'):(it.due?nice(it.due):'No date');
   const detail=open?`<div>${st?`<p class="soft">Have: ${hv(it)}</p>`:''}${it.provider?`<p class="soft">Vendor: ${esc(it.provider)}</p>`:''}${it.assigned&&it.assigned!==myName()?`<p class="soft">Assigned To: ${esc(it.assigned)}</p>`:''}${it.due?`<p class="soft">Next: ${nice(it.due)}${freqText(it)?', '+esc(freqText(it)):''}</p>`:''}${it.notes?`<p class="soft">${esc(it.notes)}</p>`:''}
-  <div class="row">${st&&!isMember()?`<button data-stock="${it.id}" data-step="-1" aria-label="Used one">− 1</button><button data-stock="${it.id}" data-step="1" aria-label="Added one">+ 1</button>`:''}<button data-edit="${it.id}">Edit</button></div></div>`:'';
+  <div class="row">${st&&!isMember()?`<button data-stock="${it.id}" data-step="-1" aria-label="Used one">− 1</button><button data-stock="${it.id}" data-step="1" aria-label="Added one">+ 1</button>`:''}${calBtn(it)}<button data-edit="${it.id}">Edit</button></div></div>`:'';
   return `<article class="card compact ${isLow?'soon':''}"><button class="open" data-toggle="${it.id}" aria-expanded="${open}"><h3>${esc(it.name)}</h3><p class="when">${when}${st?` · Have ${hv(it)}`:''}</p><span class="tapcue">${open?'Tap to Shrink ▴':'Tap to Expand ▾'}</span></button>${detail}</article>`;
 }
 const calCard=()=>`<div class="cats minicats"><button type="button" data-tab="today" style="--c:#dcc374" aria-pressed="false" aria-label="Link to the App Calendar"><span class="label">Link to<br>App Calendar</span></button></div>`;
@@ -370,7 +393,7 @@ function schoolCard(it){
   if(it.assigned&&it.assigned!==myName())bits.push(`Assigned To: ${esc(it.assigned)}`);
   if(freqText(it))bits.push(esc(freqText(it)));
   const detail=open?`<div>${bits.map(b=>`<p class="soft">${b}</p>`).join('')}${it.notes?`<p class="soft">${esc(it.notes)}</p>`:''}
-  <div class="row"><button class="pri" data-done="${it.id}">Mark Done</button><button data-edit="${it.id}">Edit</button></div></div>`:'';
+  <div class="row"><button class="pri" data-done="${it.id}">Mark Done</button>${calBtn(it)}<button data-edit="${it.id}">Edit</button></div></div>`:'';
   return `<article class="card compact ${(it.end||it.due)<t?'':''}"><button class="open" data-toggle="${it.id}" aria-expanded="${open}"><h3>${esc(it.name)}</h3><p class="when">${when}${k?` · ${esc(k)}`:''}</p><span class="tapcue">${open?'Tap to Shrink ▴':'Tap to Expand ▾'}</span></button>${detail}</article>`;
 }
 function apptCard(it){
@@ -382,11 +405,32 @@ function apptCard(it){
   if(it.provider)bits.push(`Provider: ${esc(it.provider)}`);
   if(it.cost!==''&&it.cost!=null)bits.push(`Estimated Cost: $${esc(it.cost)}`);
   const detail=open?`<div>${bits.map(b=>`<p class="soft">${b}</p>`).join('')}${it.notes?`<p class="soft">${esc(it.notes)}</p>`:''}${it.booked?`<p class="soft">Booked For: ${niceY(it.booked)}</p>`:''}
-  <div class="row"><button class="pri" data-done="${it.id}">Mark Done</button>${it.act==='Book'&&it.due&&!it.booked?`<button data-edit="${it.id}">Add Booked Date</button>`:''}<button data-edit="${it.id}">Edit</button></div></div>`:'';
+  <div class="row"><button class="pri" data-done="${it.id}">Mark Done</button>${it.act==='Book'&&it.due&&!it.booked?`<button data-edit="${it.id}">Add Booked Date</button>`:''}${calBtn(it)}<button data-edit="${it.id}">Edit</button></div></div>`:'';
   return `<article class="card compact ${s==='later'?'':s}"><button class="open" data-toggle="${it.id}" aria-expanded="${open}"><h3>${esc(it.name)}</h3><p class="when">${when}</p><span class="tapcue">${open?'Tap to Shrink ▴':'Tap to Expand ▾'}</span></button>${detail}</article>`;
 }
 let calMonth=today().slice(0,7),calDay=today();
-const CALCATS=[['Appointments','#2f6f5a'],['School','#3b6ea5'],['Upkeep','#b5742a'],['Deadlines','#8a3b3b']];
+const CALCATS=[['Appointments','#2f6f5a'],['School','#3b6ea5'],['Upkeep','#b5742a'],['Deadlines','#8a3b3b'],['Pets','#7a5a9a'],['Cars','#2f7f8f'],['Services','#6b7a3a']];
+const icsEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const icsFold=l=>{let o='';while(l.length>74){o+=l.slice(0,74)+'\r\n ';l=l.slice(74)}return o+l};
+const icsDate=iso=>iso.replace(/-/g,'');
+const icsNext=iso=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+1);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+const icalNamesOn=()=>data.icalNames!==false;
+function icsBuild(list){
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//HOHHQ//Calendar//EN','CALSCALE:GREGORIAN'];
+  list.filter(i=>i&&i.due).forEach(i=>{
+    L.push('BEGIN:VEVENT',`UID:${i.id}@hohhq`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${icsDate(i.due)}`,`DTEND;VALUE=DATE:${icsNext(i.end&&i.end>=i.due?i.end:i.due)}`,`SUMMARY:${icsEsc(icalNamesOn()?i.name:'HOHHQ Reminder')}`);
+    const n=Number(i.every),fr={days:'DAILY',weeks:'WEEKLY',months:'MONTHLY',years:'YEARLY'}[i.unit];
+    if(n&&fr)L.push(`RRULE:FREQ=${fr};INTERVAL=${n}`);
+    L.push('END:VEVENT')});
+  L.push('END:VCALENDAR');return L.map(icsFold).join('\r\n')+'\r\n';
+}
+function icsDownload(list,name){
+  const items=list.filter(i=>i&&i.due);if(!items.length){alert('Nothing with a date to export.');return}
+  const blob=new Blob([icsBuild(items)],{type:'text/calendar'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name||'HOHHQ-Calendar.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+const calBtn=it=>it.due?(premium()?`<button data-ical="${it.id}">Add to Calendar</button>`:`<button class="lockedbtn" data-upsell="calendar">${LOCK} Add to Calendar</button>`):'';
+const exportable=()=>data.items.filter(i=>i.due&&i.cat!=='Chores'&&i.cat!=='Supplies'&&unlocked(i.cat));
 function calendarView(){
   const t=today(),[y,m]=calMonth.split('-').map(Number),first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),lead=first.getDay();
   const col=Object.fromEntries(CALCATS),on=data.items.filter(i=>col[i.cat]&&i.due&&unlocked(i.cat));
@@ -397,9 +441,12 @@ function calendarView(){
   const sel=on.filter(i=>i.due===calDay||(i.end&&i.due<=calDay&&i.end>=calDay)).sort(byDue);
   const title=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   const legend=CALCATS.filter(([c])=>unlocked(c)).map(([c,k])=>`<span class="lg"><u style="background:${k}"></u>${esc(label(c))}</span>`).join('');
-  return `<div class="calhead"><button data-calmove="-1" aria-label="Previous month">‹</button><h2>${title}</h2><button data-calmove="1" aria-label="Next month">›</button></div>
-  <div class="calgrid">${['S','M','T','W','T','F','S'].map(d=>`<em>${d}</em>`).join('')}${cells.join('')}</div>
-  <h2>${calDay===t?'Today':esc(nice(calDay))}</h2>${sel.map(i=>i.cat==='School'?schoolCard(i):apptCard(i)).join('')||'<p class="soft">Nothing on This Day.</p>'}`;
+  return `<section class="duebox calbox"><div class="calhead"><button data-calmove="-1" aria-label="Previous month">‹</button><h2>${title}</h2><button data-calmove="1" aria-label="Next month">›</button></div>
+  <div class="calgrid">${['S','M','T','W','T','F','S'].map(d=>`<em>${d}</em>`).join('')}${cells.join('')}</div></section>
+  <div class="exprow">${premium()?`<button data-icalall>Export All to Calendar</button><button class="link" data-icalnames>Include Event Names: ${icalNamesOn()?'On':'Off'}</button>`:`<button class="lockedbtn" data-upsell="calendar">${LOCK} Export All to Calendar</button>`}</div>
+  <p class="caltip">Tap a date to see what is due that day.</p><h2 style="text-align:center">${calDay===t?'Today':esc(nice(calDay))}</h2>
+  <section class="duebox"><h2>Appointments Due</h2>${sel.filter(i=>i.cat==='Appointments'||i.cat==='School').map(homeCard).join('')||'<p class="soft">No Appointments This Day.</p>'}</section>
+  <section class="duebox"><h2>Tasks Due</h2>${sel.filter(i=>i.cat!=='Appointments'&&i.cat!=='School').map(homeCard).join('')||'<p class="soft">No Tasks This Day.</p>'}</section>`;
 }
 function whose(c){return c.mode==='turns'?c.people[c.turn%c.people.length]:c.days[new Date().getDay()]}
 function turnCard(c){
@@ -423,7 +470,7 @@ upkeep:['Home Maintenance Schedule', '<li>This folder keeps the jobs that come a
 cars:['Cars folder', '<li>Add each car, then add its jobs, like an oil change, tires, or registration.</li><li>Tap <b>Add a Car Task</b>, choose the car, the date, and how often it repeats.</li><li>Tap a card to open it. You can <b>Mark Done</b> or <b>Edit</b> it.</li><li>The red number on the tab counts cards that need attention now: overdue, or close enough that it is time to book or start them. It is not the total.</li><li><b>History</b> is a Premium feature. It keeps a list of past cards you marked done, with their dates. On Free, past history is not kept.</li>'],
 pros:['My Pros folder', '<li>Keep the people you call for help, like a plumber, an electrician, or a vet, along with the jobs you need them for.</li><li>Tap <b>Add a Pro</b> to file a card with a date and who is taking care of it.</li><li>The red number on the tab counts cards that need attention now: overdue, or close enough that it is time to book or start them. It is not the total.</li><li><b>History</b> is a Premium feature. It keeps a list of past cards you marked done, with their dates. On Free, past history is not kept.</li>'],
 deadlines:['Insurance and Renewals folder', '<li>Use this folder for dates you must not miss, like insurance renewals, registrations, and subscriptions.</li><li>Tap <b>Add a Renewal</b> and set the renewal date. Choose how many days of notice you want.</li><li>Tap a card to open it. You can <b>Mark Done</b> or <b>Edit</b> it.</li><li>The red number on the tab counts cards that need attention now: overdue, or close enough that it is time to book or start them. It is not the total.</li><li><b>History</b> is a Premium feature. It keeps a list of past cards you marked done, with their dates. On Free, past history is not kept.</li>'],
-today:['Calendar','<li>The month at the top shows colored dots on days with something coming up. Tap a day to see its cards below.</li><li><b>Whose turn is it?</b> shows each chore that takes turns and who is up. The person whose turn it is taps <b>Mark done</b>, and the turn moves to the next name.</li><li><b>Due today</b> lists every card dated today or earlier. Tap a card to open it, change it or mark it done.</li><li><b>Get ahead</b> and <b>Coming up</b> show what is worth booking or ordering now, and the next 30 days.</li><li>Family members see only the cards and chore turns that are theirs.</li>'],
+today:['Calendar','<li>The month at the top shows a number on days with something due. Tap a day to see its cards below the calendar.</li><li>Chores and everything due today or coming up are on the <b>Home</b> screen.</li><li>Tap a card to open it, change it or mark it done.</li><li>Family members see only the cards and chore turns that are theirs.</li>'],
 appts:['Appointments folder','<li>The red number on the tab counts appointments that are today or in the next 3 days. It is not the total.</li><li>Tap <b>Add an appointment</b> to put a new card in this folder. Choose who it is for, the date, and who is taking them if that is someone else.</li><li>The cards are filed under each person, soonest first.</li><li>Tap a card to open it. You can <b>Mark Done</b> or <b>Edit</b> it. Tap anywhere else to close it again.</li><li>To add or change the people, open <b>Settings</b> and look under <b>People</b>.</li><li><b>History</b> is a Premium feature. It keeps a list of past cards you marked done, with their dates. On Free, past history is not kept.</li>'],
 pets:['Pets folder','<li>Each pet has its own heading, like <b>Dog</b>. Under it you will see that pet\'s tasks, such as medicine, grooming or a vet visit.</li><li>Tap <b>Add a Pet Task</b> to file a new task. Choose which pet it is for, the date, and who takes care of it.</li><li>Tap a card to open it, then <b>Mark Done</b> or <b>Edit</b>. A task that repeats moves to its next date when you mark it done.</li><li>The <b>Add a Pet Task</b> box under a pet is a quick way to add a task with no date. It counts toward the same Free limit.</li><li>Free holds 2 pet tasks. <b>Premium</b> has no limit and lets you add more pets with <b>Add Another Pet</b>.</li><li><b>History</b> is a Premium feature. It keeps a list of past cards you marked done, with their dates. On Free, past history is not kept.</li>'],
 supplies:['Food Pantry folder','<li>Each card is something in your pantry. It shows how many you have.</li><li>Tap a card to expand it, then use <b>− 1</b> when you use one and <b>+ 1</b> when you add one. Items running low are listed first.</li><li>Tap <b>Add a Pantry Item</b> to add something new. Choose how it is measured, like bags or boxes.</li><li>Free holds 10 items. <b>Premium</b> has no limit and adds more units, a store, who buys it, and a restock date.</li><li><b>History</b> is a Premium feature. It keeps a list of what you restocked, with dates. On Free, past history is not kept.</li>'],
@@ -435,6 +482,38 @@ const helpBtn=k=>`<button type="button" class="helpq" data-help="${k}" aria-labe
 const hrow=(t,k)=>`<div class="hrow"><h1>${t}</h1>${helpBtn(k)}</div>`;
 function showHelp(k){const h=HELP[k];if(!h)return;$('#dlg').innerHTML=`<h3>${h[0]}</h3><ul style="padding-left:20px;line-height:1.5">${h[1]}</ul><div class="row"><button class="pri" data-close>Got it</button></div>`;$('#dlg').showModal()}
 function mast(){const t=today();return `<header class="masthead"><div class="crest"><svg viewBox="-192 -134 384 268" aria-hidden="true"><clipPath id="c3"><polygon points="0.0,-132.0 176.0,0.0 0.0,132.0 -176.0,0.0" fill="none" stroke="#9c7a3c" stroke-width="1.5"/></clipPath><g clip-path="url(#c3)"><line x1="0.0" y1="0.0" x2="170.0" y2="0.0" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="166.7" y2="33.2" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="157.1" y2="65.1" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="141.3" y2="94.4" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="120.2" y2="120.2" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="94.4" y2="141.3" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="65.1" y2="157.1" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="33.2" y2="166.7" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="0.0" y2="170.0" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-33.2" y2="166.7" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-65.1" y2="157.1" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-94.4" y2="141.3" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-120.2" y2="120.2" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-141.3" y2="94.4" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-157.1" y2="65.1" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-166.7" y2="33.2" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-170.0" y2="0.0" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-166.7" y2="-33.2" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-157.1" y2="-65.1" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-141.3" y2="-94.4" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-120.2" y2="-120.2" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-94.4" y2="-141.3" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-65.1" y2="-157.1" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-33.2" y2="-166.7" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="-0.0" y2="-170.0" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="33.2" y2="-166.7" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="65.1" y2="-157.1" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="94.4" y2="-141.3" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="120.2" y2="-120.2" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="141.3" y2="-94.4" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="157.1" y2="-65.1" stroke="#9c7a3c" stroke-width="1"/><line x1="0.0" y1="0.0" x2="166.7" y2="-33.2" stroke="#9c7a3c" stroke-width="1"/></g><polygon points="0.0,-132.0 178.0,0.0 0.0,132.0 -178.0,0.0" fill="none" stroke="#9c7a3c" stroke-width="5"/><polygon points="0.0,-122.4 165.0,0.0 0.0,122.4 -165.0,0.0" fill="none" stroke="#9c7a3c" stroke-width="2"/><polygon points="0.0,-95.0 128.0,0.0 0.0,95.0 -128.0,0.0" fill="#fcf8e8" stroke="#9c7a3c" stroke-width="4"/></svg><div class="marquee"><div><div><div><h1>Head of<br>Household HQ</h1></div></div></div></div></div><p>${parse(t).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</p></header>`}
+function turnCompact(c){
+  const w=whose(c);if(!w)return '';
+  const done=c.doneOn===today(),turns=c.mode==='turns',mine=!isMember()||w===myName(),open=openAppt===c.id;
+  const check=turns&&c.unit==='check';
+  const shown=done&&turns&&!check?c.people[(c.turn+c.people.length-1)%c.people.length]:w;
+  const when=check?(done?`${esc(c.lastBy)} did it today`:'Their turn until checked off'):!turns?'':done?`Next: ${esc(w)}, ${nice(c.next)}`:c.next<=today()?'Due today':`Due ${nice(c.next)}`;
+  const detail=open?`<div>${check&&c.lastBy&&!done?`<p class="soft">Last done by ${esc(c.lastBy)}</p>`:''}<div class="row">${mine||done?`<button class="pri" data-chore="${c.id}" ${done&&!check?'disabled':''}>${check?'Did it':done?'Done':'Mark done'}</button>`:''}</div></div>`:'';
+  return `<article class="card compact mini"><button class="open" data-toggle="${c.id}" aria-expanded="${open}"><span class="chip">Chores</span><h3>${esc(c.name)}</h3><p class="when">${esc(shown)}${when?' · '+when:''}</p><span class="tapcue">${open?'Tap to Shrink ▴':'Tap to Expand ▾'}</span></button>${detail}</article>`;
+}
+function homeCard(it,showDate){
+  const open=openAppt===it.id,st=state(it);
+  const bits=[];
+  if(it.who&&it.who!=='Household'&&it.cat!=='Pets')bits.push(`For: ${esc(it.who)}`);
+  if(it.assigned&&it.assigned!==myName())bits.push(`Assigned To: ${esc(it.assigned)}`);
+  if(freqText(it))bits.push(esc(freqText(it)));
+  if(it.provider)bits.push(`Provider: ${esc(it.provider)}`);
+  const detail=open?`<div>${bits.map(b=>`<p class="soft">${b}</p>`).join('')}${it.notes?`<p class="soft">${esc(it.notes)}</p>`:''}
+  <div class="row"><button class="pri" data-done="${it.id}">Mark Done</button>${calBtn(it)}<button data-edit="${it.id}">Edit</button></div></div>`:'';
+  return `<article class="card compact mini ${st==='later'?'':st}"><button class="open" data-toggle="${it.id}" aria-expanded="${open}">${showDate&&it.due?`<span class="chip">${label(it.cat)} · ${esc(nice(it.due))}</span>`:chip(it.cat)}<h3>${esc(it.name)}</h3><p class="when">${headline(it)}</p><span class="tapcue">${open?'Tap to Shrink ▴':'Tap to Expand ▾'}</span></button>${detail}</article>`;
+}
+function homeDash(){
+  const t=today(),end=addDays(t,7);
+  const items=data.items.filter(i=>i.cat!=='Chores'&&unlocked(i.cat)&&i.due&&!stocked(i)).sort(byDue);
+  const upc=items.filter(i=>i.due<=end),isA=i=>i.cat==='Appointments'||i.cat==='School',appts=upc.filter(isA),tasks=upc.filter(i=>!isA(i));
+  const chores=shownChores().filter(c=>c.unit!=='check'&&(c.doneOn===t||(c.mode==='turns'?c.next<=t:whose(c)))&&(!isMember()||c.doneOn===t||whose(c)===myName()));
+  const tabs=tabOrder().map(c=>{const n=data.items.filter(i=>i.cat===c&&((c==='Appointments'||c==='School')?soon3(i):state(i)!=='later')).length;
+    return `<button data-cat="${c}" class="${unlockedReal(c)?'':'locked'}" style="--c:${TINT[c]}" aria-pressed="false"><span class="label">${label(c)}</span>${!unlockedReal(c)?'<span class="badge lockb" role="img" aria-label="Premium">'+LOCK+'</span>':n?`<span class="badge">${n}</span>`:''}</button>`}).join('');
+  const swb=[['free','Free'],['premium','Premium']].map(([k,l])=>`<button data-plan="${k}" class="${data.plan===k?'pri':''}" aria-pressed="${data.plan===k}">${l}</button>`).join('');
+  const head=`<div class="cats"><p class="tapnote">Tap a Folder to Open It Below</p>${tabs}<div class="prevsw2"><span>Preview switch, to compare the two versions</span><div>${swb}</div></div></div>`;
+  return mast()+head+`<section class="duebox"><h2>Appointments Due</h2>${appts.map(i=>homeCard(i,true)).join('')||'<p class="soft">No Appointments in the Next 7 Days.</p>'}</section>
+  <section class="duebox"><h2>Tasks Due</h2>${tasks.map(i=>homeCard(i,true)).join('')||'<p class="soft">No Tasks in the Next 7 Days.</p>'}</section>`;
+}
 const views={
   family(){
     const ppl=isMember()?'':`<h2>People</h2><div class="card">${data.people.map(n=>`<span class="pchip"><button class="name" data-editname="${esc(n)}" aria-label="Rename ${esc(n)}">${esc(n)}</button><button class="name" data-delname="${esc(n)}" aria-label="Remove ${esc(n)}">×</button></span>`).join('')}
@@ -451,17 +530,15 @@ const views={
     const rota=shownChores().filter(c=>c.unit==='check'&&c.mode==='turns'&&c.people.length);
     const n=due.length+chores.filter(c=>c.doneOn!==t).length;
     return `${hrow('Calendar','today')}${calendarView()}
-    <p class="dueline">${n?`${n} thing${n>1?'s are':' is'} due.`:'Nothing is due today.'}</p>
     ${me?'':'<p class="sample">Preview with sample dates. What you change stays on this device.</p>'}
     ${premium()?'':`<div class="premium"><p>Unlock with premium</p><div>${CATS.filter(c=>!unlocked(c)).map(c=>`<button class="locked" data-go="${c}">${LOCK} ${label(c)}</button>`).join('')}</div></div>`}
-    ${rota.length?`<h2>Whose turn is it?</h2>${rota.map(turnCard).join('')}`:''}
+
     ${isMember()?'':(data.requests||[]).length?`<h2>Requests</h2>${data.requests.map(r=>`<article class="card"><button class="open"><h3>${esc(r.data.text)}</h3><p class="soft">From ${esc(r.data.from)}</p></button><div class="row"><button class="pri" data-accept="${esc(r.id)}">Add as task</button><button data-decline="${esc(r.id)}">Decline</button></div></article>`).join('')}`:''}
-    ${items.some(low)?`<h2>Running low</h2>${items.filter(low).map(i=>card(i,false,true)).join('')}`:''}
-    <section class="duebox"><h2>Due today</h2>${due.map(i=>card(i,false,true)).join('')}${chores.map(turnCard).join('')}${due.length||chores.length?'':'<p class="soft">You are caught up.</p>'}</section>
-    ${act.length?`<h2>Get ahead: book or order now</h2>${act.map(i=>card(i,true,true)).join('')}`:''}
-    <h2>Coming up</h2>${soon.map(i=>card(i,false,true)).join('')||'<p class="soft">Nothing in the next 30 days.</p>'}`;
+    
+    `;
   },
   all(){
+    if(homeView){previewing='';return homeDash()}
     previewing=unlockedReal(cat)?'':cat;
     const inCat=data.items.filter(i=>i.cat===cat);
     const petFull=cat==='Pets'&&!premium()&&inCat.length>=PETS_FREE;
@@ -707,14 +784,14 @@ function editChore(id){
 }
 
 document.addEventListener('click',e=>{
-  if(openAppt&&!e.target.closest('.card.compact')){openAppt=null;if((tab==='all'&&cat==='Appointments')||tab==='today')render()}
+  if(openAppt&&!e.target.closest('.card.compact')){openAppt=null;if((tab==='all'&&(homeView||cat==='Appointments'))||tab==='today')render()}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.help){showHelp(d.help);return}
   if(cloudClick(b,d))return;
-  if(d.tab){tab=d.tab;arranging=false;render();scrollTo(0,0)}
+  if(d.tab){tab=d.tab;if(d.tab==='all')homeView=true;arranging=false;render();scrollTo(0,0)}
   else if(d.plan){data.plan=d.plan;save();if($('#dlg').open)$('#dlg').close();render()}
-  else if(d.go){cat=d.go;tab='all';render();scrollTo(0,0)}
-  else if(d.cat){cat=d.cat;render()}
+  else if(d.go){cat=d.go;tab='all';homeView=false;render();scrollTo(0,0)}
+  else if(d.cat){cat=d.cat;homeView=false;render()}
   else if(d.mt){const l=tabOrder(),i=l.indexOf(cat),j=i+Number(d.mt);if(j>=0&&j<l.length){[l[i],l[j]]=[l[j],l[i]];data.tabOrder=l;save();render()}}
   else if(d.swipe){const l=$('.lanes');l.scrollBy({left:d.swipe*l.clientWidth*.92,behavior:'smooth'})}
   else if('rename' in d)renameLabels();
@@ -738,7 +815,10 @@ document.addEventListener('click',e=>{
   else if(d.toggle){openAppt=openAppt===d.toggle?null:d.toggle;render()}
   else if(d.edit)editItem(d.edit);
   else if('newchore' in d)editChore();
-  else if(d.upsell){const U={chore:['Adding Your Own Chore Is Part of Premium','With Premium you can add Laundry Day, Trash, Vacuuming, Bathrooms, and any chore you make up, and choose who takes each turn.'],arrange:['Arranging Is Part of Premium','With Premium you can move your folders, cards and groups into the order you like.'],rename:['Renaming Is Part of Premium','With Premium you can give any folder a name of your own, like Home Base or Mom’s Car.'],pets:['Free Pet Tasks Are Full','Free holds 2 pet tasks. Premium has no limit and lets you add more pets.'],group:['Groups Are Part of Premium','With Premium you can add more groups, like another pet, and name them yourself.'],appts:['Free Appointments Are Full','Free holds 10 upcoming appointments. Premium has no limit. Past appointments do not count.'],school:['Free School Events Are Full','Free holds 10 upcoming school events. Premium has no limit. Past events do not count.'],pantry:['Free Pantry Is Full','Free holds 10 pantry items. Premium has no limit, and adds units like gallons and cans, vendors, assigning who buys, and restock dates.'],people:['Free Names Are Full','Free holds '+PEOPLE_FREE+' names. Premium has no limit, so everyone in the family can have a name.'],history:['History Is Part of Premium','With Premium, every card you mark done is saved in History with its date, so you can look back. In the pantry, it keeps what you restocked.'],requests:['Requests Are Part of Premium','With Premium, family members can send you a request, and you choose to add it as a task or decline it.']}[d.upsell]||['This Is Part of Premium','Premium unlocks everything.'];$('#dlg').innerHTML=`<h3>${U[0]}</h3><p class="soft">${U[1]}</p><div class="row"><button class="pri" data-plan="premium">See Premium</button><button type="button" data-close>Not Now</button></div>`;$('#dlg').showModal()}
+  else if(d.ical){icsDownload([data.items.find(i=>i.id===d.ical)],'HOHHQ-Event.ics')}
+  else if('icalall' in d){icsDownload(exportable())}
+  else if('icalnames' in d){data.icalNames=!icalNamesOn();save();render()}
+  else if(d.upsell){const U={chore:['Adding Your Own Chore Is Part of Premium','With Premium you can add Laundry Day, Trash, Vacuuming, Bathrooms, and any chore you make up, and choose who takes each turn.'],arrange:['Arranging Is Part of Premium','With Premium you can move your folders, cards and groups into the order you like.'],rename:['Renaming Is Part of Premium','With Premium you can give any folder a name of your own, like Home Base or Mom’s Car.'],pets:['Free Pet Tasks Are Full','Free holds 2 pet tasks. Premium has no limit and lets you add more pets.'],group:['Groups Are Part of Premium','With Premium you can add more groups, like another pet, and name them yourself.'],appts:['Free Appointments Are Full','Free holds 10 upcoming appointments. Premium has no limit. Past appointments do not count.'],calendar:['Calendar Export Is Part of Premium','With Premium you can add any card to your phone’s calendar, or export everything with a date in one tap. Turn off Include Event Names if you want only a plain reminder on your calendar.'],school:['Free School Events Are Full','Free holds 10 upcoming school events. Premium has no limit. Past events do not count.'],pantry:['Free Pantry Is Full','Free holds 10 pantry items. Premium has no limit, and adds units like gallons and cans, vendors, assigning who buys, and restock dates.'],people:['Free Names Are Full','Free holds '+PEOPLE_FREE+' names. Premium has no limit, so everyone in the family can have a name.'],history:['History Is Part of Premium','With Premium, every card you mark done is saved in History with its date, so you can look back. In the pantry, it keeps what you restocked.'],requests:['Requests Are Part of Premium','With Premium, family members can send you a request, and you choose to add it as a task or decline it.']}[d.upsell]||['This Is Part of Premium','Premium unlocks everything.'];$('#dlg').innerHTML=`<h3>${U[0]}</h3><p class="soft">${U[1]}</p><div class="row"><button class="pri" data-plan="premium">See Premium</button><button type="button" data-close>Not Now</button></div>`;$('#dlg').showModal()}
   else if(d.setfreq)freqChore(d.setfreq);
   else if(d.editchore)editChore(d.editchore);
   else if('close' in d)$('#dlg').close();
